@@ -1,0 +1,7 @@
+numpy
+scipy
+filterpy
+onnxruntime
+opencv-python
+mediapipe
+PyQt6

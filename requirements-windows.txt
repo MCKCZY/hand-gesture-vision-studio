@@ -1,0 +1,7 @@
+numpy
+scipy
+filterpy
+onnxruntime
+mediapipe
+PyQt6
+pyinstaller

@@ -1,0 +1,106 @@
+"""Bilingual (English / Chinese) labels for HaGRIDv2 & MediaPipe gestures and events."""
+
+from __future__ import annotations
+
+STATIC_GESTURE_ZH: dict[str, str] = {
+    # MediaPipe built-in gestures
+    "None": "无特定手势",
+    "Closed_Fist": "握拳",
+    "Open_Palm": "张开手掌",
+    "Pointing_Up": "食指向上",
+    "Thumb_Down": "踩/向下赞",
+    "Thumb_Up": "赞/大拇指向上",
+    "Victory": "比耶/剪刀手",
+    "ILoveYou": "我爱你手势",
+    # Geometric fallbacks
+    "Pinch": "捏合",
+    "One_Finger": "单指伸出",
+    "Two_Fingers": "双指伸出",
+    "Three_Fingers": "三指伸出",
+    "Four_Fingers": "四指伸出",
+    "Five_Fingers": "五指张开",
+    "Fist": "握拳",
+    # HaGRIDv2 45 fine-grained classes
+    "hand_down": "手掌向下",
+    "hand_right": "手掌向右",
+    "hand_left": "手掌向左",
+    "thumb_index": "捏持/拇食指",
+    "thumb_left": "拇指向左",
+    "thumb_right": "拇指向右",
+    "thumb_down": "拇指向下",
+    "half_up": "半握向上",
+    "half_left": "半握向左",
+    "half_right": "半握向右",
+    "half_down": "半握向下",
+    "part_hand_heart": "单手比心(右)",
+    "part_hand_heart2": "单手比心(左)",
+    "fist_inverted": "反手握拳",
+    "two_left": "双指向左",
+    "two_right": "双指向右",
+    "two_down": "双指向下",
+    "grabbing": "抓取",
+    "grip": "抓紧/握持",
+    "point": "指向",
+    "call": "打电话",
+    "three3": "三指(形态3)",
+    "little_finger": "小指伸出",
+    "middle_finger": "中指手势",
+    "dislike": "踩/不喜欢",
+    "fist": "握拳",
+    "four": "四指(数字4)",
+    "like": "点赞",
+    "mute": "静音/嘘",
+    "ok": "OK手势",
+    "one": "一(数字1)",
+    "palm": "手掌张开",
+    "peace": "剪刀手/比耶",
+    "peace_inverted": "反剪刀手",
+    "rock": "摇滚手势",
+    "stop": "停止",
+    "stop_inverted": "反手停止",
+    "three": "三(数字3)",
+    "three2": "三指(形态2)",
+    "two_up": "双指向上",
+    "two_up_inverted": "反双指向上",
+    "three_gun": "手枪手势",
+    "one_left": "单指向左",
+    "one_right": "单指向右",
+    "one_down": "单指向下",
+    "unknown": "未知",
+}
+
+DYNAMIC_EVENT_ZH: dict[str, str] = {
+    "SWIPE_RIGHT": "向右滑动",
+    "SWIPE_LEFT": "向左滑动",
+    "SWIPE_UP": "向上滑动",
+    "SWIPE_DOWN": "向下滑动",
+    "DRAG": "开始拖拽",
+    "DROP": "释放拖拽",
+    "FAST_SWIPE_DOWN": "快速下滑",
+    "FAST_SWIPE_UP": "快速上滑",
+    "ZOOM_IN": "放大",
+    "ZOOM_OUT": "缩小",
+    "SWIPE_RIGHT2": "双指/形态2向右滑",
+    "SWIPE_LEFT2": "双指/形态2向左滑",
+    "SWIPE_UP2": "双指/形态2向上滑",
+    "SWIPE_DOWN2": "双指/形态2向下滑",
+    "DOUBLE_TAP": "双击",
+    "SWIPE_RIGHT3": "形态3向右滑",
+    "SWIPE_LEFT3": "形态3向左滑",
+    "SWIPE_UP3": "形态3向上滑",
+    "SWIPE_DOWN3": "形态3向下滑",
+    "DRAG2": "开始拖拽(2)",
+    "DROP2": "释放拖拽(2)",
+    "DRAG3": "开始拖拽(3)",
+    "DROP3": "释放拖拽(3)",
+    "TAP": "点击",
+    "UNKNOWN": "未知事件",
+}
+
+
+def gesture_to_zh(label: str) -> str:
+    return STATIC_GESTURE_ZH.get(label, label)
+
+
+def event_to_zh(event_name: str) -> str:
+    return DYNAMIC_EVENT_ZH.get(event_name, event_name)

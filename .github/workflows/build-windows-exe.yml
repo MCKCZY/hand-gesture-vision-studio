@@ -1,0 +1,106 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-windows.txt
+          python -c "import cv2; print('cv2:', cv2.__version__)"
+          if ($LASTEXITCODE -ne 0) {
+            pip install opencv-python
+          }
+          python -c "import cv2, numpy, scipy, filterpy, onnxruntime, mediapipe, PyQt6, PyInstaller; print('All build deps OK')"
+
+      - name: Fetch pretrained model weights
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "models" | Out-Null
+          New-Item -ItemType Directory -Force -Path "third_party/dynamic_gestures/models" | Out-Null
+          curl.exe -L --fail -o "models/gesture_recognizer.task" "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/latest/gesture_recognizer.task"
+          curl.exe -L --fail -o "third_party/dynamic_gestures/models/hand_detector.onnx" "https://raw.githubusercontent.com/ai-forever/dynamic_gestures/main/models/hand_detector.onnx"
+          curl.exe -L --fail -o "third_party/dynamic_gestures/models/crops_classifier.onnx" "https://raw.githubusercontent.com/ai-forever/dynamic_gestures/main/models/crops_classifier.onnx"
+          Get-Item models/gesture_recognizer.task, third_party/dynamic_gestures/models/*.onnx
+
+      - name: Build Windows portable EXE with PyInstaller
+        shell: pwsh
+        run: |
+          pyinstaller --clean --noconfirm build_windows.spec
+
+      - name: Smoke-test compiled HandGestureStudio.exe
+        shell: pwsh
+        run: |
+          $env:QT_QPA_PLATFORM = "offscreen"
+          $marker = "$PWD\smoke_ok.txt"
+          if (Test-Path $marker) { Remove-Item $marker -Force }
+          $proc = Start-Process -FilePath "$PWD\dist\HandGestureStudio\HandGestureStudio.exe" `
+            -ArgumentList "--smoke-test", "--smoke-test-out", $marker `
+            -Wait -PassThru -NoNewWindow
+          if ($proc.ExitCode -ne 0) {
+            throw "HandGestureStudio.exe smoke test failed with exit code $($proc.ExitCode)"
+          }
+          if (-not (Test-Path $marker)) {
+            throw "Smoke test marker file was not created."
+          }
+          Get-Content $marker
+
+      - name: Package portable ZIP archive
+        shell: pwsh
+        run: |
+          Copy-Item README.md dist\HandGestureStudio\README.md -Force
+          Copy-Item MODELS_SURVEY.md dist\HandGestureStudio\MODELS_SURVEY.md -Force
+          python -c @"
+          import hashlib, pathlib, zipfile
+
+          src_dir = pathlib.Path('dist/HandGestureStudio')
+          zip_path = pathlib.Path('HandGestureStudio-Windows-x64.zip')
+          with zipfile.ZipFile(zip_path, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+              for path in sorted(src_dir.rglob('*')):
+                  if path.is_file():
+                      arcname = pathlib.Path('HandGestureStudio') / path.relative_to(src_dir)
+                      zf.write(path, arcname.as_posix())
+          size_mb = zip_path.stat().st_size / (1024 * 1024)
+          sha256 = hashlib.sha256(zip_path.read_bytes()).hexdigest()
+          print(f'Archive: {zip_path} ({size_mb:.2f} MB)')
+          print(f'SHA256: {sha256}')
+          "@
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HandGestureStudio-Windows-x64
+          path: HandGestureStudio-Windows-x64.zip
+
+      - name: Publish GitHub Release v1.0.0
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $exists = gh release view v1.0.0 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload v1.0.0 HandGestureStudio-Windows-x64.zip --clobber
+          } else {
+            gh release create v1.0.0 HandGestureStudio-Windows-x64.zip `
+              --title "HandGestureStudio v1.0.0 (Windows x64)" `
+              --notes "Portable Windows x64 build of HandGestureStudio (PyQt6 + HaGRIDv2 ONNX + MediaPipe Tasks). Unzip and run HandGestureStudio/HandGestureStudio.exe."
+          }
